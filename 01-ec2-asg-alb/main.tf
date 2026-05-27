@@ -350,7 +350,7 @@ class SimpleHTTPRequestHandler(http.server.BaseHTTPRequestHandler):
 <body>
     <div class="arena-card">
         <div style="font-size: 0.85rem; font-weight: 600; text-transform: uppercase; letter-spacing: 1.5px; color: #9ca3af;">
-            ⚔️ ALB Battle Arena ⚔️
+             ALB Battle Arena 
         </div>
         
         {graphic_html}
@@ -359,7 +359,7 @@ class SimpleHTTPRequestHandler(http.server.BaseHTTPRequestHandler):
         <div class="desc">{description}</div>
         
         <button class="btn-refresh" onclick="window.location.reload();">
-            🔄 Refresh to Load Balance
+            🔄 Hit for support
         </button>
         
         <div class="tech-box">
@@ -440,7 +440,7 @@ EOF
 resource "aws_autoscaling_group" "asg" {
   name_prefix         = "lab-asg-"
   desired_capacity    = 2
-  max_size            = 3
+  max_size            = 4
   min_size            = 2
   vpc_zone_identifier = data.aws_subnets.public.ids
   target_group_arns   = [aws_lb_target_group.alb_tg.arn]
@@ -451,7 +451,7 @@ resource "aws_autoscaling_group" "asg" {
   }
 
   health_check_type         = "ELB"
-  health_check_grace_period = 300
+  health_check_grace_period = 120
 
   # Placement Strategy
   placement_group = aws_placement_group.asg_pg.id
@@ -475,7 +475,7 @@ resource "aws_autoscaling_group" "asg" {
   instance_refresh {
     strategy = "Rolling"
     preferences {
-      min_healthy_percentage = 50
+      min_healthy_percentage = 80
     }
     triggers = ["tag"]
   }

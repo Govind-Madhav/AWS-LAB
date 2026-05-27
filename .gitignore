@@ -34,3 +34,5 @@ terraform.rc
 # OS files
 .DS_Store
 Thumbs.db
+02-elastic-beanstalk-flask/app.zip
+02-elastic-beanstalk-flask/.terraform.lock.hcl
