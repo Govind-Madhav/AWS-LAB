@@ -45,7 +45,7 @@ data "aws_ami" "amazon_linux_2023" {
 
 # 3. Security Group for ALB (Allows Inbound HTTP from everywhere)
 resource "aws_security_group" "alb_sg" {
-  name        = "lab-alb-sg"
+  name_prefix = "lab-alb-sg-"
   description = "Allows public inbound HTTP traffic"
   vpc_id      = data.aws_vpc.custom.id
 
@@ -71,7 +71,7 @@ resource "aws_security_group" "alb_sg" {
 
 # 4. Security Group for EC2 (Allows ingress ONLY from ALB Security Group, plus SSH)
 resource "aws_security_group" "instance_sg" {
-  name        = "lab-instance-sg"
+  name_prefix = "lab-instance-sg-"
   description = "Allows HTTP traffic from ALB and SSH access"
   vpc_id      = data.aws_vpc.custom.id
 
