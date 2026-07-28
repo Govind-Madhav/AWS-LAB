@@ -69,10 +69,10 @@ resource "aws_security_group" "alb_sg" {
   }
 }
 
-# 4. Security Group for EC2 (Allows ingress ONLY from ALB Security Group)
+# 4. Security Group for EC2 (Allows ingress ONLY from ALB Security Group, plus SSH)
 resource "aws_security_group" "instance_sg" {
   name        = "lab-instance-sg"
-  description = "Allows HTTP traffic only from the ALB security group"
+  description = "Allows HTTP traffic from ALB and SSH access"
   vpc_id      = data.aws_vpc.custom.id
 
   ingress {
@@ -80,6 +80,13 @@ resource "aws_security_group" "instance_sg" {
     to_port         = 80
     protocol        = "tcp"
     security_groups = [aws_security_group.alb_sg.id]
+  }
+
+  ingress {
+    from_port   = 22
+    to_port     = 22
+    protocol    = "tcp"
+    cidr_blocks = ["0.0.0.0/0"]
   }
 
   egress {
@@ -169,125 +176,125 @@ resource "aws_launch_template" "asg_template" {
 
               # Write native Python HTTP Web Server script
               cat << 'PY_EOF' > /usr/local/bin/simple_server.py
-              import http.server
-              import socketserver
-              import socket
+import http.server
+import socketserver
+import socket
 
-              PORT = 80
+PORT = 80
 
-              class SimpleHTTPRequestHandler(http.server.BaseHTTPRequestHandler):
-                  def do_GET(self):
-                      self.send_response(200)
-                      self.send_header("Content-type", "text/html")
-                      self.end_headers()
-                      
-                      # Get host and client details
-                      hostname = socket.gethostname()
-                      try:
-                          # Try to get the local IP address
-                          s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
-                          s.connect(("8.8.8.8", 80))
-                          local_ip = s.getsockname()[0]
-                          s.close()
-                      except Exception:
-                          local_ip = "Unknown"
-                          
-                      client_ip = self.client_address[0]
-                      
-                      # Format headers
-                      headers_str = ""
-                      for name, value in self.headers.items():
-                          headers_str += f"<b>{name}:</b> {value}<br>"
-                          
-                      html = f"""<!DOCTYPE html>
-              <html>
-              <head>
-                  <title>AWS Lab 1 - ASG Instance</title>
-                  <style>
-                      body {{
-                          font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-                          background-color: #f0f2f5;
-                          color: #333;
-                          margin: 0;
-                          padding: 40px;
-                      }}
-                      .card {{
-                          background: white;
-                          border-radius: 8px;
-                          box-shadow: 0 4px 6px rgba(0,0,0,0.1);
-                          padding: 30px;
-                          max-width: 600px;
-                          margin: 0 auto;
-                      }}
-                      h1 {{
-                          color: #1a73e8;
-                          margin-top: 0;
-                      }}
-                      .metric {{
-                          margin: 15px 0;
-                          padding: 10px;
-                          background-color: #f8f9fa;
-                          border-left: 4px solid #1a73e8;
-                          border-radius: 4px;
-                      }}
-                      .headers-container {{
-                          background-color: #272822;
-                          color: #f8f8f2;
-                          padding: 15px;
-                          border-radius: 4px;
-                          font-family: monospace;
-                          overflow-x: auto;
-                          max-height: 200px;
-                      }}
-                  </style>
-              </head>
-              <body>
-                  <div class="card">
-                      <h1>Hello from EC2 Auto Scaling Group!</h1>
-                      <p>This server is running directly on the host using Python.</p>
-                      
-                      <div class="metric">
-                          <strong>Instance Hostname:</strong> {hostname}
-                      </div>
-                      <div class="metric">
-                          <strong>Instance Local IP:</strong> {local_ip}
-                      </div>
-                      <div class="metric">
-                          <strong>Your Client IP:</strong> {client_ip}
-                      </div>
-                      
-                      <h3>HTTP Request Headers:</h3>
-                      <div class="headers-container">
-                          {headers_str}
-                      </div>
-                  </div>
-              </body>
-              </html>
-              """
-                      self.wfile.write(html.encode("utf-8"))
+class SimpleHTTPRequestHandler(http.server.BaseHTTPRequestHandler):
+    def do_GET(self):
+        self.send_response(200)
+        self.send_header("Content-type", "text/html")
+        self.end_headers()
+        
+        # Get host and client details
+        hostname = socket.gethostname()
+        try:
+            # Try to get the local IP address
+            s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+            s.connect(("8.8.8.8", 80))
+            local_ip = s.getsockname()[0]
+            s.close()
+        except Exception:
+            local_ip = "Unknown"
+            
+        client_ip = self.client_address[0]
+        
+        # Format headers
+        headers_str = ""
+        for name, value in self.headers.items():
+            headers_str += f"<b>{name}:</b> {value}<br>"
+            
+        html = f"""<!DOCTYPE html>
+<html>
+<head>
+    <title>AWS Lab 1 - ASG Instance</title>
+    <style>
+        body {{
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f0f2f5;
+            color: #333;
+            margin: 0;
+            padding: 40px;
+        }}
+        .card {{
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            padding: 30px;
+            max-width: 600px;
+            margin: 0 auto;
+        }}
+        h1 {{
+            color: #1a73e8;
+            margin-top: 0;
+        }}
+        .metric {{
+            margin: 15px 0;
+            padding: 10px;
+            background-color: #f8f9fa;
+            border-left: 4px solid #1a73e8;
+            border-radius: 4px;
+        }}
+        .headers-container {{
+            background-color: #272822;
+            color: #f8f8f2;
+            padding: 15px;
+            border-radius: 4px;
+            font-family: monospace;
+            overflow-x: auto;
+            max-height: 200px;
+        }}
+    </style>
+</head>
+<body>
+    <div class="card">
+        <h1>Hello from EC2 Auto Scaling Group!</h1>
+        <p>This server is running directly on the host using Python.</p>
+        
+        <div class="metric">
+            <strong>Instance Hostname:</strong> {hostname}
+        </div>
+        <div class="metric">
+            <strong>Instance Local IP:</strong> {local_ip}
+        </div>
+        <div class="metric">
+            <strong>Your Client IP:</strong> {client_ip}
+        </div>
+        
+        <h3>HTTP Request Headers:</h3>
+        <div class="headers-container">
+            {headers_str}
+        </div>
+    </div>
+</body>
+</html>
+"""
+        self.wfile.write(html.encode("utf-8"))
 
-              handler = SimpleHTTPRequestHandler
-              socketserver.TCPServer.allow_reuse_address = True
-              with socketserver.TCPServer(("", PORT), handler) as httpd:
-                  print(f"Serving HTTP on port {PORT}...")
-                  httpd.serve_forever()
-              PY_EOF
+handler = SimpleHTTPRequestHandler
+socketserver.TCPServer.allow_reuse_address = True
+with socketserver.TCPServer(("", PORT), handler) as httpd:
+    print(f"Serving HTTP on port {PORT}...")
+    httpd.serve_forever()
+PY_EOF
 
               # Create systemd service to run the Python server in the background
               cat << 'SYS_EOF' > /etc/systemd/system/python-webserver.service
-              [Unit]
-              Description=Simple Python Web Server
-              After=network.target
+[Unit]
+Description=Simple Python Web Server
+After=network.target
 
-              [Service]
-              Type=simple
-              ExecStart=/usr/bin/python3 /usr/local/bin/simple_server.py
-              Restart=always
-              User=root
+[Service]
+Type=simple
+ExecStart=/usr/bin/python3 /usr/local/bin/simple_server.py
+Restart=always
+User=root
 
-              [Install]
-              WantedBy=multi-user.target
-              SYS_EOF
+[Install]
+WantedBy=multi-user.target
+SYS_EOF
 
               # Reload systemd configuration, start and enable the python server service
               systemctl daemon-reload
