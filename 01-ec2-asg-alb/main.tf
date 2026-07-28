@@ -170,9 +170,9 @@ resource "aws_launch_template" "asg_template" {
   }
 
   user_data = base64encode(replace(<<-EOF
-              #!/bin/bash
-              # Write native Python HTTP Web Server script
-              cat << 'PY_EOF' > /usr/local/bin/simple_server.py
+#!/bin/bash
+# Write native Python HTTP Web Server script
+cat << 'PY_EOF' > /usr/local/bin/simple_server.py
 import http.server
 import socketserver
 import socket
@@ -277,8 +277,8 @@ with socketserver.TCPServer(("", PORT), handler) as httpd:
     httpd.serve_forever()
 PY_EOF
 
-              # Create systemd service to run the Python server in the background
-              cat << 'SYS_EOF' > /etc/systemd/system/python-webserver.service
+# Create systemd service to run the Python server in the background
+cat << 'SYS_EOF' > /etc/systemd/system/python-webserver.service
 [Unit]
 Description=Simple Python Web Server
 After=network.target
@@ -293,11 +293,11 @@ User=root
 WantedBy=multi-user.target
 SYS_EOF
 
-              # Reload systemd configuration, start and enable the python server service
-              systemctl daemon-reload
-              systemctl start python-webserver.service
-              systemctl enable python-webserver.service
-              EOF
+# Reload systemd configuration, start and enable the python server service
+systemctl daemon-reload
+systemctl start python-webserver.service
+systemctl enable python-webserver.service
+EOF
   , "\r\n", "\n"))
 
   # Enforce IMDSv2 for Security Best Practice
