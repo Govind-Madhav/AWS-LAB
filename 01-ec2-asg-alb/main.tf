@@ -171,8 +171,8 @@ resource "aws_launch_template" "asg_template" {
 
   user_data = base64encode(replace(<<-EOF
 #!/bin/bash
-# Write native Python HTTP Web Server script
-cat << 'PY_EOF' > /usr/local/bin/simple_server.py
+# Write native Python HTTP Web Server script directly to the user's home directory
+cat << 'PY_EOF' > /home/ec2-user/simple_server.py
 import http.server
 import socketserver
 import socket
@@ -277,26 +277,8 @@ with socketserver.TCPServer(("", PORT), handler) as httpd:
     httpd.serve_forever()
 PY_EOF
 
-# Create systemd service to run the Python server in the background
-cat << 'SYS_EOF' > /etc/systemd/system/python-webserver.service
-[Unit]
-Description=Simple Python Web Server
-After=network.target
-
-[Service]
-Type=simple
-ExecStart=/usr/bin/python3 /usr/local/bin/simple_server.py
-Restart=always
-User=root
-
-[Install]
-WantedBy=multi-user.target
-SYS_EOF
-
-# Reload systemd configuration, start and enable the python server service
-systemctl daemon-reload
-systemctl start python-webserver.service
-systemctl enable python-webserver.service
+# Change ownership of the script to the default EC2 user
+chown ec2-user:ec2-user /home/ec2-user/simple_server.py
 EOF
   , "\r\n", "\n"))
 
@@ -334,7 +316,7 @@ resource "aws_autoscaling_group" "asg" {
     version = "$Latest"
   }
 
-  health_check_type         = "ELB"
+  health_check_type         = "EC2"
   health_check_grace_period = 300
 
   # Placement Strategy
