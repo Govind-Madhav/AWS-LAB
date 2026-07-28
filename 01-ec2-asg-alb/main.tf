@@ -438,6 +438,27 @@ PY_EOF
 
 # Change ownership of the script to the default EC2 user
 chown ec2-user:ec2-user /home/ec2-user/simple_server.py
+
+# Create systemd service to run the Python server in the background automatically
+cat << 'SYS_EOF' > /etc/systemd/system/python-webserver.service
+[Unit]
+Description=Simple Python Web Server
+After=network.target
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/python3 /home/ec2-user/simple_server.py
+Restart=always
+User=root
+
+[Install]
+WantedBy=multi-user.target
+SYS_EOF
+
+# Reload systemd configuration, start and enable the python server service
+systemctl daemon-reload
+systemctl start python-webserver.service
+systemctl enable python-webserver.service
 EOF
   , "\r\n", "\n"))
 
@@ -475,7 +496,7 @@ resource "aws_autoscaling_group" "asg" {
     version = "$Latest"
   }
 
-  health_check_type         = "EC2"
+  health_check_type         = "ELB"
   health_check_grace_period = 300
 
   # Placement Strategy
