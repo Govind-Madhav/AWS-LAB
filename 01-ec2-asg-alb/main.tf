@@ -299,7 +299,6 @@ SYS_EOF
               systemctl enable python-webserver.service
               EOF
   , "\r\n", "\n"))
-  )
 
   # Enforce IMDSv2 for Security Best Practice
   metadata_options {
