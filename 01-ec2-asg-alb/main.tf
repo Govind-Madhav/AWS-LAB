@@ -198,6 +198,16 @@ class SimpleHTTPRequestHandler(http.server.BaseHTTPRequestHandler):
             
         client_ip = self.client_address[0]
         
+        # Determine if this instance is A or B based on IP subnet
+        is_a = ".3." in local_ip
+        class_node_a = "node-active-target" if is_a else ""
+        class_node_b = "node-active-target" if not is_a else ""
+        class_label_a = "node-label-active" if is_a else ""
+        class_label_b = "node-label-active" if not is_a else ""
+        class_line_a = "flow-line-active-target" if is_a else ""
+        class_line_b = "flow-line-active-target" if not is_a else ""
+        instance_name = "Instance A (Private Subnet 1)" if is_a else "Instance B (Private Subnet 2)"
+
         # Format headers
         headers_str = ""
         for name, value in self.headers.items():
@@ -206,222 +216,330 @@ class SimpleHTTPRequestHandler(http.server.BaseHTTPRequestHandler):
         html = f"""<!DOCTYPE html>
 <html>
 <head>
-    <title>AWS Cloud Dashboard - Lab 1</title>
+    <title>AWS Architecture Visualizer</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&family=JetBrains+Mono&display=swap" rel="stylesheet">
     <style>
         :root {{
-            --bg-color: #0b0f19;
-            --card-bg: rgba(17, 25, 40, 0.75);
-            --border-color: rgba(255, 255, 255, 0.1);
-            --accent-primary: #3b82f6;
-            --accent-secondary: #8b5cf6;
+            --bg-color: #080c14;
+            --card-bg: rgba(13, 20, 35, 0.75);
+            --border-color: rgba(255, 255, 255, 0.08);
+            --accent-blue: #3b82f6;
+            --accent-purple: #8b5cf6;
+            --accent-green: #10b981;
             --text-primary: #f3f4f6;
             --text-secondary: #9ca3af;
-            --glow: 0 0 20px rgba(59, 130, 246, 0.3);
         }}
 
         body {{
             font-family: 'Outfit', sans-serif;
-            background: radial-gradient(circle at 50% 50%, #1e1b4b 0%, var(--bg-color) 80%);
+            background: radial-gradient(circle at top, #111827 0%, var(--bg-color) 100%);
             color: var(--text-primary);
             margin: 0;
-            padding: 40px 20px;
+            padding: 30px 15px;
             min-height: 100vh;
             display: flex;
             justify-content: center;
             align-items: center;
-            overflow-x: hidden;
+            box-sizing: border-box;
         }}
 
-        .dashboard {{
+        .container {{
             background: var(--card-bg);
-            backdrop-filter: blur(16px) saturate(180%);
-            -webkit-backdrop-filter: blur(16px) saturate(180%);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
             border: 1px solid var(--border-color);
             border-radius: 24px;
-            padding: 40px;
+            padding: 35px;
             width: 100%;
-            max-width: 680px;
-            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37);
-            position: relative;
-            animation: fadeIn 0.8s ease-out;
-        }}
-
-        .dashboard::before {{
-            content: '';
-            position: absolute;
-            top: -2px;
-            left: -2px;
-            right: -2px;
-            bottom: -2px;
-            background: linear-gradient(135deg, var(--accent-primary), var(--accent-secondary));
-            border-radius: 26px;
-            z-index: -1;
-            opacity: 0.15;
+            max-width: 800px;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
+            animation: fadeIn 0.6s cubic-bezier(0.16, 1, 0.3, 1);
         }}
 
         h1 {{
-            font-size: 2.2rem;
+            font-size: 2rem;
             font-weight: 800;
-            margin-top: 0;
-            margin-bottom: 8px;
+            margin: 0 0 5px 0;
             background: linear-gradient(to right, #60a5fa, #a78bfa);
             -webkit-background-clip: text;
             -webkit-text-fill-color: transparent;
+            text-align: center;
             letter-spacing: -0.5px;
         }}
 
         .subtitle {{
             color: var(--text-secondary);
-            font-size: 1rem;
+            font-size: 0.95rem;
+            text-align: center;
             margin-bottom: 30px;
         }}
 
-        .status-badge {{
-            background: rgba(16, 185, 129, 0.1);
-            color: #34d399;
-            border: 1px solid rgba(16, 185, 129, 0.2);
-            padding: 6px 16px;
-            border-radius: 99px;
-            font-size: 0.8rem;
-            font-weight: 600;
-            display: inline-flex;
-            align-items: center;
+        .diagram-container {{
+            background: rgba(255, 255, 255, 0.015);
+            border: 1px solid rgba(255, 255, 255, 0.04);
+            border-radius: 20px;
+            padding: 25px;
             margin-bottom: 25px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
         }}
 
-        .metrics-grid {{
+        svg {{
+            width: 100%;
+            max-width: 650px;
+            height: auto;
+        }}
+
+        .node {{
+            fill: #111827;
+            stroke: rgba(255, 255, 255, 0.12);
+            stroke-width: 1.5px;
+            transition: all 0.3s ease;
+        }}
+
+        .node-active {{
+            fill: rgba(59, 130, 246, 0.08);
+            stroke: var(--accent-blue);
+            stroke-width: 2px;
+            filter: drop-shadow(0 0 8px rgba(59, 130, 246, 0.35));
+        }}
+
+        .node-active-target {{
+            fill: rgba(16, 185, 129, 0.08);
+            stroke: var(--accent-green);
+            stroke-width: 2px;
+            filter: drop-shadow(0 0 10px rgba(16, 185, 129, 0.45));
+        }}
+
+        .node-label {{
+            font-family: 'Outfit', sans-serif;
+            font-size: 11px;
+            fill: var(--text-secondary);
+            font-weight: 500;
+            text-anchor: middle;
+        }}
+
+        .node-label-active {{
+            fill: var(--text-primary);
+            font-weight: 700;
+        }}
+
+        .icon-text {{
+            font-size: 16px;
+            text-anchor: middle;
+            dominant-baseline: middle;
+        }}
+
+        .flow-line {{
+            fill: none;
+            stroke: rgba(255, 255, 255, 0.08);
+            stroke-width: 2px;
+            stroke-dasharray: 4, 4;
+        }}
+
+        .flow-line-active {{
+            stroke: var(--accent-blue);
+            stroke-dasharray: 6, 4;
+            animation: dash 35s linear infinite;
+        }}
+
+        .flow-line-active-target {{
+            stroke: var(--accent-green);
+            stroke-dasharray: 6, 4;
+            animation: dash 35s linear infinite;
+        }}
+
+        @keyframes dash {{
+            to {{
+                stroke-dashoffset: -1000;
+            }}
+        }}
+
+        .info-grid {{
             display: grid;
             grid-template-columns: 1fr;
             gap: 16px;
-            margin-bottom: 30px;
+            margin-bottom: 25px;
         }}
 
         @media (min-width: 480px) {{
-            .metrics-grid {{
+            .info-grid {{
                 grid-template-columns: 1fr 1fr;
             }}
-            .metric-card.full-width {{
+            .info-card.full-width {{
                 grid-column: span 2;
             }}
         }}
 
-        .metric-card {{
-            background: rgba(255, 255, 255, 0.03);
-            border: 1px solid rgba(255, 255, 255, 0.05);
+        .info-card {{
+            background: rgba(255, 255, 255, 0.02);
+            border: 1px solid rgba(255, 255, 255, 0.04);
             border-radius: 16px;
             padding: 20px;
-            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            transition: all 0.3s ease;
         }}
 
-        .metric-card:hover {{
-            transform: translateY(-4px);
-            background: rgba(255, 255, 255, 0.05);
-            border-color: rgba(59, 130, 246, 0.3);
-            box-shadow: var(--glow);
+        .info-card:hover {{
+            transform: translateY(-2px);
+            background: rgba(255, 255, 255, 0.04);
+            border-color: rgba(59, 130, 246, 0.2);
         }}
 
-        .metric-label {{
-            font-size: 0.8rem;
+        .info-label {{
+            font-size: 0.75rem;
+            color: var(--text-secondary);
             text-transform: uppercase;
             letter-spacing: 0.5px;
-            color: var(--text-secondary);
             margin-bottom: 6px;
         }}
 
-        .metric-value {{
-            font-size: 1.25rem;
+        .info-value {{
+            font-size: 1.15rem;
             font-weight: 600;
-            color: var(--text-primary);
         }}
 
-        .metric-value.mono {{
+        .info-value.mono {{
             font-family: 'JetBrains Mono', monospace;
-            font-size: 1.1rem;
+            font-size: 1rem;
+            color: #60a5fa;
+        }}
+
+        .active-badge {{
+            background: rgba(16, 185, 129, 0.1);
+            color: #34d399;
+            border: 1px solid rgba(16, 185, 129, 0.2);
+            padding: 4px 12px;
+            border-radius: 99px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            margin-top: 5px;
         }}
 
         .pulse-dot {{
-            width: 8px;
-            height: 8px;
+            width: 6px;
+            height: 6px;
             background-color: #10b981;
             border-radius: 50%;
-            display: inline-block;
-            margin-right: 8px;
-            box-shadow: 0 0 8px #10b981;
             animation: pulse 1.5s infinite;
         }}
 
         .headers-section {{
-            margin-top: 30px;
+            margin-top: 25px;
         }}
 
         .headers-title {{
-            font-size: 1rem;
+            font-size: 0.9rem;
             font-weight: 600;
-            margin-bottom: 12px;
+            margin-bottom: 10px;
             color: var(--text-primary);
         }}
 
-        .headers-code {{
+        pre {{
             font-family: 'JetBrains Mono', monospace;
-            font-size: 0.85rem;
-            background: #060913;
-            border: 1px solid rgba(255, 255, 255, 0.05);
+            font-size: 0.8rem;
+            background: #04060b;
+            border: 1px solid rgba(255, 255, 255, 0.04);
             border-radius: 12px;
-            padding: 20px;
+            padding: 18px;
             color: #38bdf8;
             overflow-x: auto;
-            max-height: 220px;
+            max-height: 180px;
+            margin: 0;
             line-height: 1.6;
         }}
 
-        .headers-code span {{
+        pre span {{
             color: var(--text-secondary);
         }}
 
         @keyframes fadeIn {{
-            from {{ opacity: 0; transform: translateY(10px); }}
+            from {{ opacity: 0; transform: translateY(15px); }}
             to {{ opacity: 1; transform: translateY(0); }}
         }}
 
         @keyframes pulse {{
             0% {{ transform: scale(0.95); box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7); }}
-            70% {{ transform: scale(1); box-shadow: 0 0 0 8px rgba(16, 185, 129, 0); }}
+            70% {{ transform: scale(1); box-shadow: 0 0 0 6px rgba(16, 185, 129, 0); }}
             100% {{ transform: scale(0.95); box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }}
         }}
     </style>
 </head>
 <body>
-    <div class="dashboard">
-        <div class="status-badge">
-            <span class="pulse-dot"></span>Active Instance
+    <div class="container">
+        <h1>AWS Architecture Visualizer</h1>
+        <div class="subtitle">Dynamic HTTP Request Flow tracing in your VPC</div>
+        
+        <div class="diagram-container">
+            <svg viewBox="0 0 600 200">
+                <!-- Connectors -->
+                <path d="M 75 100 L 155 100" class="flow-line flow-line-active" />
+                <path d="M 205 100 L 285 100" class="flow-line flow-line-active" />
+                
+                <!-- Path from ALB to Target A -->
+                <path d="M 335 100 Q 400 50, 458 50" class="flow-line {class_line_a}" />
+                
+                <!-- Path from ALB to Target B -->
+                <path d="M 335 100 Q 400 150, 458 150" class="flow-line {class_line_b}" />
+                
+                <!-- Client Node -->
+                <circle cx="50" cy="100" r="25" class="node node-active" />
+                <text x="50" y="100" class="icon-text">💻</text>
+                <text x="50" y="145" class="node-label node-label-active">Client</text>
+                
+                <!-- IGW Node -->
+                <circle cx="180" cy="100" r="25" class="node node-active" />
+                <text x="180" y="100" class="icon-text">🌐</text>
+                <text x="180" y="145" class="node-label node-label-active">Internet GW</text>
+                
+                <!-- ALB Node -->
+                <circle cx="310" cy="100" r="25" class="node node-active" />
+                <text x="310" y="100" class="icon-text">⚖️</text>
+                <text x="310" y="145" class="node-label node-label-active">Load Balancer</text>
+                
+                <!-- Instance A Node -->
+                <circle cx="480" cy="50" r="22" class="node {class_node_a}" />
+                <text x="480" y="50" class="icon-text">🖥️</text>
+                <text x="480" y="88" class="node-label {class_label_a}">Instance A (Subnet 1)</text>
+                
+                <!-- Instance B Node -->
+                <circle cx="480" cy="150" r="22" class="node {class_node_b}" />
+                <text x="480" y="150" class="icon-text">🖥️</text>
+                <text x="480" y="188" class="node-label {class_label_b}">Instance B (Subnet 2)</text>
+            </svg>
         </div>
-        
-        <h1>AWS Auto Scaling Dashboard</h1>
-        <div class="subtitle">EC2 Application Load Balancer Environment &bull; Lab 1</div>
-        
-        <div class="metrics-grid">
-            <div class="metric-card">
-                <div class="metric-label">Instance Hostname</div>
-                <div class="metric-value">{hostname}</div>
+
+        <div class="info-grid">
+            <div class="info-card">
+                <div class="info-label">Active Target Server</div>
+                <div class="info-value">{instance_name}</div>
+                <div class="active-badge"><span class="pulse-dot"></span>Handling Request</div>
             </div>
             
-            <div class="metric-card">
-                <div class="metric-label">Local IP Address</div>
-                <div class="metric-value mono">{local_ip}</div>
+            <div class="info-card">
+                <div class="info-label">Instance Hostname</div>
+                <div class="info-value mono">{hostname}</div>
             </div>
             
-            <div class="metric-card full-width">
-                <div class="metric-label">Your Client IP Address</div>
-                <div class="metric-value mono">{client_ip}</div>
+            <div class="info-card">
+                <div class="info-label">Instance Local IP</div>
+                <div class="info-value mono">{local_ip}</div>
+            </div>
+            
+            <div class="info-card">
+                <div class="info-label">Your Client IP</div>
+                <div class="info-value mono">{client_ip}</div>
             </div>
         </div>
         
         <div class="headers-section">
-            <div class="headers-title">Incoming HTTP Request Headers</div>
-            <pre class="headers-code">{headers_str}</pre>
+            <div class="headers-title">Incoming Request HTTP Headers</div>
+            <pre>{headers_str}</pre>
         </div>
     </div>
 </body>
