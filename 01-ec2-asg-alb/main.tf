@@ -169,11 +169,8 @@ resource "aws_launch_template" "asg_template" {
     security_groups             = [aws_security_group.instance_sg.id]
   }
 
-  user_data = base64encode(<<-EOF
+  user_data = base64encode(replace(<<-EOF
               #!/bin/bash
-              # Update packages
-              dnf update -y
-
               # Write native Python HTTP Web Server script
               cat << 'PY_EOF' > /usr/local/bin/simple_server.py
 import http.server
@@ -301,6 +298,7 @@ SYS_EOF
               systemctl start python-webserver.service
               systemctl enable python-webserver.service
               EOF
+  , "\r\n", "\n"))
   )
 
   # Enforce IMDSv2 for Security Best Practice
