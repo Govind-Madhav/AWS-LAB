@@ -441,7 +441,7 @@ resource "aws_autoscaling_group" "asg" {
   name_prefix         = "lab-asg-"
   desired_capacity    = 2
   max_size            = 3
-  min_size            = 1
+  min_size            = 2
   vpc_zone_identifier = data.aws_subnets.public.ids
   target_group_arns   = [aws_lb_target_group.alb_tg.arn]
 
