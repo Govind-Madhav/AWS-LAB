@@ -1,0 +1,14 @@
+AWSTemplateFormatVersion: '2012-10-17'
+Description: 'AWS Lab: CloudFormation template to deploy an Auto Scaling Group with an Application Load Balancer.'
+
+Parameters:
+  InstanceType:
+    Type: String
+    Default: t2.micro
+    Description: EC2 Instance Type
+
+Resources:
+  # VPC, subnets, launch template, auto scaling group, and load balancer config
+  # (Add resources here)
+  PlaceholderResource:
+    Type: 'AWS::CloudFormation::WaitConditionHandle'

@@ -1,0 +1,37 @@
+AWSTemplateFormatVersion: '2012-10-17'
+Description: 'AWS Lab: CloudFormation template to provision a single EC2 Instance.'
+
+Parameters:
+  InstanceType:
+    Type: String
+    Default: t2.micro
+    AllowedValues:
+      - t2.micro
+      - t3.micro
+    Description: Enter t2.micro or t3.micro. Default is t2.micro.
+
+  LatestAmiId:
+    Type: 'AWS::SSM::Parameter::Value<AWS::EC2::Image::Id>'
+    Default: '/aws/service/ami-amazon-linux-latest/al2023-ami-kernel-default-x86_64'
+    Description: Query the latest Amazon Linux 2023 AMI from Systems Manager Parameter Store.
+
+Resources:
+  LabEC2Instance:
+    Type: 'AWS::EC2::Instance'
+    Properties:
+      InstanceType: !Ref InstanceType
+      ImageId: !Ref LatestAmiId
+      Tags:
+        - Key: Name
+          Value: Lab-CloudFormation-EC2
+        - Key: Environment
+          Value: Lab
+
+Outputs:
+  InstanceId:
+    Description: The Instance ID of the newly created EC2 instance
+    Value: !Ref LabEC2Instance
+
+  PublicIp:
+    Description: The public IP address of the EC2 instance
+    Value: !GetAtt LabEC2Instance.PublicIp

@@ -1,0 +1,36 @@
+# Local ~/.terraform directory
+.terraform/
+
+# Local credentials / environment files
+secrets.tfvars
+secrets.tfvars.json
+.env
+credentials.env
+credentials
+
+# Terraform state files
+*.tfstate
+*.tfstate.backup
+*.tfstate.d
+
+# Crash log files
+crash.log
+crash.*.log
+
+# Exclude all tfvars files which could contain secrets
+*.tfvars
+*.tfvars.json
+
+# Exclude override files
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
+
+# Include CLI configuration files
+.terraformrc
+terraform.rc
+
+# OS files
+.DS_Store
+Thumbs.db
