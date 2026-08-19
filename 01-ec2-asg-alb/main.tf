@@ -359,7 +359,7 @@ class SimpleHTTPRequestHandler(http.server.BaseHTTPRequestHandler):
         <div class="desc">{description}</div>
         
         <button class="btn-refresh" onclick="window.location.reload();">
-            🔄 Hit for support
+            🔄 Hit me for support
         </button>
         
         <div class="tech-box">
