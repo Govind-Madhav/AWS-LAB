@@ -7,7 +7,7 @@ variable "aws_region" {
 variable "aws_profile" {
   description = "AWS CLI profile to use"
   type        = string
-  default     = "default"
+  default     = "Govind"
 }
 
 variable "app_name" {

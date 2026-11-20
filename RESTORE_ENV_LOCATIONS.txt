@@ -1,0 +1,9 @@
+﻿Repository: AWS-LAB
+Source folder: E:\My projects\AWS-LAB
+Date: 2026-11-20 21:29:37
+
+Environment and credential files (restore to this exact repository-relative path):
+
+- credentials
+
+Each path is relative to this repository root.

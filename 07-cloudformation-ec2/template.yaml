@@ -1,37 +1,55 @@
-AWSTemplateFormatVersion: '2012-10-17'
-Description: 'AWS Lab: CloudFormation template to provision a single EC2 Instance.'
+AWSTemplateFormatVersion: '2010-09-09'
+Description: 'AWS CloudFormation Template to Provision EC2 Instance'
 
 Parameters:
   InstanceType:
     Type: String
     Default: t2.micro
-    AllowedValues:
-      - t2.micro
-      - t3.micro
-    Description: Enter t2.micro or t3.micro. Default is t2.micro.
+    Description: EC2 Instance Type
 
   LatestAmiId:
     Type: 'AWS::SSM::Parameter::Value<AWS::EC2::Image::Id>'
     Default: '/aws/service/ami-amazon-linux-latest/al2023-ami-kernel-default-x86_64'
-    Description: Query the latest Amazon Linux 2023 AMI from Systems Manager Parameter Store.
 
 Resources:
+  LabSecurityGroup:
+    Type: 'AWS::EC2::SecurityGroup'
+    Properties:
+      GroupDescription: 'Allow HTTP traffic'
+      SecurityGroupIngress:
+        - IpProtocol: tcp
+          FromPort: 80
+          ToPort: 80
+          CidrIp: 0.0.0.0/0
+
   LabEC2Instance:
     Type: 'AWS::EC2::Instance'
     Properties:
       InstanceType: !Ref InstanceType
       ImageId: !Ref LatestAmiId
-      Tags:
-        - Key: Name
-          Value: Lab-CloudFormation-EC2
-        - Key: Environment
-          Value: Lab
+      SecurityGroupIds:
+        - !Ref LabSecurityGroup
+      UserData:
+        Fn::Base64: |
+          #!/bin/bash
+          dnf install -y httpd
+          systemctl start httpd
+          systemctl enable httpd
+          cat <<EOF > /var/www/html/index.html
+          <!DOCTYPE html>
+          <html>
+          <body>
+              <h1>lab test successfully done</h1>
+              <h2>Govind Madhav</h2>
+          </body>
+          </html>
+          EOF
 
 Outputs:
   InstanceId:
-    Description: The Instance ID of the newly created EC2 instance
+    Description: EC2 Instance ID
     Value: !Ref LabEC2Instance
 
   PublicIp:
-    Description: The public IP address of the EC2 instance
+    Description: EC2 Public IP Address
     Value: !GetAtt LabEC2Instance.PublicIp
